@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private college member profile containing account identity and transit preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the member." },
+        "email": { "type": "string", "description": "Verified Gmail address from Google Sign-In." },
+        "displayName": { "type": "string", "description": "Member display name." },
+        "role": { "type": "string", "enum": ["STUDENT", "FACULTY", "DRIVER"], "description": "College member role." },
+        "preferredStopId": { "type": "string", "description": "Optional favorite boarding stop ID." },
+        "alertsEnabled": { "type": "boolean", "description": "Whether traffic jam alerts are enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "email", "displayName", "role", "alertsEnabled", "createdAt", "updatedAt"]
+    },
+    "TrackedBus": {
+      "title": "TrackedBus",
+      "description": "User-pinned bus subscription for quick access and stop alerts.",
+      "type": "object",
+      "properties": {
+        "busNumber": { "type": "string", "description": "Human-readable bus number such as CB-01." },
+        "routeId": { "type": "string", "description": "Route identifier assigned to the bus." },
+        "notifyStopId": { "type": "string", "description": "Optional target stop ID for arrival alert." },
+        "trafficAlerts": { "type": "boolean", "description": "Whether traffic alerts fire for this bus." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." }
+      },
+      "required": ["busNumber", "routeId", "trafficAlerts", "createdAt", "updatedAt"]
+    },
+    "Bus": {
+      "title": "Bus",
+      "description": "Shared real-time GPS state and delay prediction for a college bus.",
+      "type": "object",
+      "properties": {
+        "campusId": { "type": "string", "description": "Campus scope identifier (main_campus)." },
+        "busNumber": { "type": "string", "description": "Unique bus label like CB-01." },
+        "routeId": { "type": "string", "description": "Route corridor ID (route_a, route_b, route_c)." },
+        "routeName": { "type": "string", "description": "Descriptive route name." },
+        "driverName": { "type": "string", "description": "Assigned driver display name (no PII)." },
+        "latitude": { "type": "number", "description": "Latest GPS latitude." },
+        "longitude": { "type": "number", "description": "Latest GPS longitude." },
+        "speedKmh": { "type": "number", "description": "Smoothed speed in km/h." },
+        "heading": { "type": "number", "description": "Bearing in degrees (0-360)." },
+        "currentStopIndex": { "type": "integer", "description": "Zero-based index of the most recently reached/active stop." },
+        "status": { "type": "string", "enum": ["NOT_STARTED", "EN_ROUTE", "AT_STOP", "TRAFFIC_JAM", "REACHED_COLLEGE"], "description": "Live bus operating status." },
+        "delayMinutes": { "type": "integer", "description": "Predicted delay compared to schedule in minutes." },
+        "etaToCollegeMinutes": { "type": "integer", "description": "Predicted minutes remaining to college gate." },
+        "trafficWaitMinutes": { "type": "integer", "description": "Predicted minutes stuck in active traffic jam." },
+        "capacityPct": { "type": "integer", "description": "Estimated occupancy percentage (0-100)." },
+        "reachedCollege": { "type": "boolean", "description": "Whether the bus has reached college main gate." },
+        "stuckInTraffic": { "type": "boolean", "description": "Whether congestion algorithm detected a traffic jam." },
+        "liveGpsBroadcast": { "type": "boolean", "description": "True when driven by real device GPS broadcast." },
+        "lastUpdatedByUid": { "type": "string", "description": "UID of the last authenticated updater." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." }
+      },
+      "required": ["campusId", "busNumber", "routeId", "routeName", "driverName", "latitude", "longitude", "speedKmh", "heading", "currentStopIndex", "status", "delayMinutes", "etaToCollegeMinutes", "trafficWaitMinutes", "capacityPct", "reachedCollege", "stuckInTraffic", "liveGpsBroadcast", "lastUpdatedByUid", "createdAt", "updatedAt"]
+    },
+    "BusStop": {
+      "title": "BusStop",
+      "description": "Ordered stop along a college bus route with live crossed and arriving counts.",
+      "type": "object",
+      "properties": {
+        "campusId": { "type": "string", "description": "Campus scope identifier (main_campus)." },
+        "name": { "type": "string", "description": "Stop name." },
+        "code": { "type": "string", "description": "Short stop code." },
+        "routeId": { "type": "string", "description": "Route corridor ID." },
+        "orderIndex": { "type": "integer", "description": "Order along the route (0-based)." },
+        "latitude": { "type": "number", "description": "Stop latitude." },
+        "longitude": { "type": "number", "description": "Stop longitude." },
+        "scheduledMinutesFromStart": { "type": "integer", "description": "Scheduled minutes from route start." },
+        "collegeGate": { "type": "boolean", "description": "True if this stop is the college campus destination." },
+        "busesCrossedCount": { "type": "integer", "description": "Count of buses that already crossed this stop." },
+        "busesArrivingCount": { "type": "integer", "description": "Count of buses currently approaching this stop." },
+        "lastUpdatedByUid": { "type": "string", "description": "UID of the last authenticated updater." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." }
+      },
+      "required": ["campusId", "name", "code", "routeId", "orderIndex", "latitude", "longitude", "scheduledMinutesFromStart", "collegeGate", "busesCrossedCount", "busesArrivingCount", "lastUpdatedByUid", "createdAt", "updatedAt"]
+    },
+    "TrafficAlert": {
+      "title": "TrafficAlert",
+      "description": "Real-time traffic jam alert with predicted delay duration for campus buses.",
+      "type": "object",
+      "properties": {
+        "campusId": { "type": "string", "description": "Campus scope identifier (main_campus)." },
+        "busId": { "type": "string", "description": "Affected bus document ID." },
+        "busNumber": { "type": "string", "description": "Affected bus number." },
+        "stopName": { "type": "string", "description": "Nearest landmark or stop name." },
+        "severity": { "type": "string", "enum": ["LOW", "MODERATE", "SEVERE"], "description": "Congestion severity." },
+        "predictedDelayMinutes": { "type": "integer", "description": "Predicted delay duration in minutes." },
+        "message": { "type": "string", "description": "Alert description for students and staff." },
+        "latitude": { "type": "number", "description": "Traffic incident latitude." },
+        "longitude": { "type": "number", "description": "Traffic incident longitude." },
+        "active": { "type": "boolean", "description": "Whether the congestion is currently active." },
+        "reportedByUid": { "type": "string", "description": "UID of the reporting authenticated member." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be set with FieldValue.serverTimestamp()." }
+      },
+      "required": ["campusId", "busId", "busNumber", "stopName", "severity", "predictedDelayMinutes", "message", "latitude", "longitude", "active", "reportedByUid", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private member profile documents isolated by Auth UID."
+    },
+    "/users/{userId}/trackedBuses/{busId}": {
+      "schema": { "$ref": "#/entities/TrackedBus" },
+      "description": "Private pinned buses and stop alerts per member."
+    },
+    "/buses/{busId}": {
+      "schema": { "$ref": "#/entities/Bus" },
+      "description": "Shared real-time college bus fleet telemetry scoped to campusId."
+    },
+    "/stops/{stopId}": {
+      "schema": { "$ref": "#/entities/BusStop" },
+      "description": "Ordered route stops with crossed and arriving counts scoped to campusId."
+    },
+    "/trafficAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/TrafficAlert" },
+      "description": "Shared congestion and traffic jam alerts scoped to campusId."
+    }
+  }
+}

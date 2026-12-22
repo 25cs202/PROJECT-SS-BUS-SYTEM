@@ -1,0 +1,230 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny everything not explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidLat(lat) {
+      return (lat is float || lat is int) && lat >= -90.0 && lat <= 90.0;
+    }
+
+    function isValidLng(lng) {
+      return (lng is float || lng is int) && lng >= -180.0 && lng <= 180.0;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.role in ['STUDENT', 'FACULTY', 'DRIVER'] &&
+        (!('preferredStopId' in data) || (data.preferredStopId is string && data.preferredStopId.size() <= 64)) &&
+        data.alertsEnabled is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTrackedBus(data) {
+      return data.busNumber is string && data.busNumber.size() >= 1 && data.busNumber.size() <= 24 &&
+        data.routeId is string && data.routeId.size() >= 1 && data.routeId.size() <= 40 &&
+        (!('notifyStopId' in data) || (data.notifyStopId is string && data.notifyStopId.size() <= 64)) &&
+        data.trafficAlerts is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBus(data) {
+      return data.campusId == 'main_campus' &&
+        data.busNumber is string && data.busNumber.size() >= 1 && data.busNumber.size() <= 24 &&
+        data.routeId is string && data.routeId.size() >= 1 && data.routeId.size() <= 40 &&
+        data.routeName is string && data.routeName.size() >= 1 && data.routeName.size() <= 80 &&
+        data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 60 &&
+        isValidLat(data.latitude) &&
+        isValidLng(data.longitude) &&
+        (data.speedKmh is float || data.speedKmh is int) && data.speedKmh >= 0 && data.speedKmh <= 140 &&
+        (data.heading is float || data.heading is int) && data.heading >= 0 && data.heading <= 360 &&
+        data.currentStopIndex is int && data.currentStopIndex >= 0 && data.currentStopIndex <= 50 &&
+        data.status in ['NOT_STARTED', 'EN_ROUTE', 'AT_STOP', 'TRAFFIC_JAM', 'REACHED_COLLEGE'] &&
+        data.delayMinutes is int && data.delayMinutes >= 0 && data.delayMinutes <= 180 &&
+        data.etaToCollegeMinutes is int && data.etaToCollegeMinutes >= 0 && data.etaToCollegeMinutes <= 240 &&
+        data.trafficWaitMinutes is int && data.trafficWaitMinutes >= 0 && data.trafficWaitMinutes <= 120 &&
+        data.capacityPct is int && data.capacityPct >= 0 && data.capacityPct <= 100 &&
+        data.reachedCollege is bool &&
+        data.stuckInTraffic is bool &&
+        data.liveGpsBroadcast is bool &&
+        data.lastUpdatedByUid is string && data.lastUpdatedByUid.size() >= 1 && data.lastUpdatedByUid.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBusStop(data) {
+      return data.campusId == 'main_campus' &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 16 &&
+        data.routeId is string && data.routeId.size() >= 1 && data.routeId.size() <= 40 &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 50 &&
+        isValidLat(data.latitude) &&
+        isValidLng(data.longitude) &&
+        data.scheduledMinutesFromStart is int && data.scheduledMinutesFromStart >= 0 && data.scheduledMinutesFromStart <= 240 &&
+        data.collegeGate is bool &&
+        data.busesCrossedCount is int && data.busesCrossedCount >= 0 && data.busesCrossedCount <= 100 &&
+        data.busesArrivingCount is int && data.busesArrivingCount >= 0 && data.busesArrivingCount <= 100 &&
+        data.lastUpdatedByUid is string && data.lastUpdatedByUid.size() >= 1 && data.lastUpdatedByUid.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTrafficAlert(data) {
+      return data.campusId == 'main_campus' &&
+        data.busId is string && data.busId.size() >= 1 && data.busId.size() <= 64 &&
+        data.busNumber is string && data.busNumber.size() >= 1 && data.busNumber.size() <= 24 &&
+        data.stopName is string && data.stopName.size() >= 1 && data.stopName.size() <= 80 &&
+        data.severity in ['LOW', 'MODERATE', 'SEVERE'] &&
+        data.predictedDelayMinutes is int && data.predictedDelayMinutes >= 0 && data.predictedDelayMinutes <= 180 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 240 &&
+        isValidLat(data.latitude) &&
+        isValidLng(data.longitude) &&
+        data.active is bool &&
+        data.reportedByUid is string && data.reportedByUid.size() >= 1 && data.reportedByUid.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- 1. Private User Profiles (Owner-Only PII Isolation) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'email', 'displayName', 'role', 'alertsEnabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'email', 'displayName', 'role', 'preferredStopId', 'alertsEnabled', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'preferredStopId', 'alertsEnabled', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- 2. Private Tracked Buses Subcollection ---
+      match /trackedBuses/{busId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(busId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(userId) && isValidId(busId) &&
+          incoming().keys().hasAll(['busNumber', 'routeId', 'trafficAlerts', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['busNumber', 'routeId', 'notifyStopId', 'trafficAlerts', 'createdAt', 'updatedAt']) &&
+          isValidTrackedBus(incoming());
+        allow update: if isOwner(userId) &&
+          isValidId(userId) && isValidId(busId) &&
+          isValidTrackedBus(incoming()) &&
+          incoming().busNumber == existing().busNumber &&
+          incoming().routeId == existing().routeId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['notifyStopId', 'trafficAlerts', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(busId);
+      }
+    }
+
+    // --- 3. Shared Campus Bus Fleet (Scoped to main_campus) ---
+    match /buses/{busId} {
+      allow get: if isSignedIn() && isValidId(busId) && existing().campusId == 'main_campus';
+      allow list: if isSignedIn() && resource.data.campusId == 'main_campus';
+      allow create: if isSignedIn() &&
+        isValidId(busId) &&
+        incoming().lastUpdatedByUid == request.auth.uid &&
+        incoming().keys().hasAll(['campusId', 'busNumber', 'routeId', 'routeName', 'driverName', 'latitude', 'longitude', 'speedKmh', 'heading', 'currentStopIndex', 'status', 'delayMinutes', 'etaToCollegeMinutes', 'trafficWaitMinutes', 'capacityPct', 'reachedCollege', 'stuckInTraffic', 'liveGpsBroadcast', 'lastUpdatedByUid', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['campusId', 'busNumber', 'routeId', 'routeName', 'driverName', 'latitude', 'longitude', 'speedKmh', 'heading', 'currentStopIndex', 'status', 'delayMinutes', 'etaToCollegeMinutes', 'trafficWaitMinutes', 'capacityPct', 'reachedCollege', 'stuckInTraffic', 'liveGpsBroadcast', 'lastUpdatedByUid', 'createdAt', 'updatedAt']) &&
+        isValidBus(incoming());
+      allow update: if isSignedIn() &&
+        isValidId(busId) &&
+        isValidBus(incoming()) &&
+        existing().campusId == 'main_campus' &&
+        incoming().campusId == existing().campusId &&
+        incoming().busNumber == existing().busNumber &&
+        incoming().routeId == existing().routeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().lastUpdatedByUid == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['latitude', 'longitude', 'speedKmh', 'heading', 'currentStopIndex', 'status', 'delayMinutes', 'etaToCollegeMinutes', 'trafficWaitMinutes', 'capacityPct', 'reachedCollege', 'stuckInTraffic', 'liveGpsBroadcast', 'lastUpdatedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- 4. Shared Campus Bus Stops (Scoped to main_campus) ---
+    match /stops/{stopId} {
+      allow get: if isSignedIn() && isValidId(stopId) && existing().campusId == 'main_campus';
+      allow list: if isSignedIn() && resource.data.campusId == 'main_campus';
+      allow create: if isSignedIn() &&
+        isValidId(stopId) &&
+        incoming().lastUpdatedByUid == request.auth.uid &&
+        incoming().keys().hasAll(['campusId', 'name', 'code', 'routeId', 'orderIndex', 'latitude', 'longitude', 'scheduledMinutesFromStart', 'collegeGate', 'busesCrossedCount', 'busesArrivingCount', 'lastUpdatedByUid', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['campusId', 'name', 'code', 'routeId', 'orderIndex', 'latitude', 'longitude', 'scheduledMinutesFromStart', 'collegeGate', 'busesCrossedCount', 'busesArrivingCount', 'lastUpdatedByUid', 'createdAt', 'updatedAt']) &&
+        isValidBusStop(incoming());
+      allow update: if isSignedIn() &&
+        isValidId(stopId) &&
+        isValidBusStop(incoming()) &&
+        existing().campusId == 'main_campus' &&
+        incoming().campusId == existing().campusId &&
+        incoming().code == existing().code &&
+        incoming().routeId == existing().routeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().lastUpdatedByUid == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['busesCrossedCount', 'busesArrivingCount', 'lastUpdatedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- 5. Shared Traffic Jam Alerts (Scoped to main_campus) ---
+    match /trafficAlerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && existing().campusId == 'main_campus';
+      allow list: if isSignedIn() && resource.data.campusId == 'main_campus';
+      allow create: if isSignedIn() &&
+        isValidId(alertId) &&
+        incoming().reportedByUid == request.auth.uid &&
+        incoming().keys().hasAll(['campusId', 'busId', 'busNumber', 'stopName', 'severity', 'predictedDelayMinutes', 'message', 'latitude', 'longitude', 'active', 'reportedByUid', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['campusId', 'busId', 'busNumber', 'stopName', 'severity', 'predictedDelayMinutes', 'message', 'latitude', 'longitude', 'active', 'reportedByUid', 'createdAt', 'updatedAt']) &&
+        isValidTrafficAlert(incoming());
+      allow update: if isSignedIn() &&
+        isValidId(alertId) &&
+        isValidTrafficAlert(incoming()) &&
+        existing().campusId == 'main_campus' &&
+        incoming().campusId == existing().campusId &&
+        incoming().reportedByUid == existing().reportedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (existing().reportedByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['severity', 'predictedDelayMinutes', 'message', 'active', 'updatedAt'])) ||
+          (existing().active == true && incoming().active == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(alertId) && existing().reportedByUid == request.auth.uid;
+    }
+  }
+}

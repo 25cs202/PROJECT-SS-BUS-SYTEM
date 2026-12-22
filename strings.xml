@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">CampusBus</string>
+    <string name="auth_tagline">Live GPS tracking for every college bus, stop, and delay.</string>
+    <string name="auth_subtitle">Sign in with your college Gmail account via Google to track live routes, ETAs, and traffic alerts in real time.</string>
+    <string name="sign_in_google">Continue with Google (Gmail)</string>
+    <string name="nav_map">Live Map</string>
+    <string name="nav_buses">Buses</string>
+    <string name="nav_stops">Stops</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_account">Driver</string>
+    <string name="cd_app_logo">CampusBus logo</string>
+    <string name="cd_auth_hero">Campus bus navigating a glowing GPS route across a world map</string>
+    <string name="cd_center_campus">Focus on campus</string>
+    <string name="cd_zoom_world">Zoom out to world map</string>
+    <string name="cd_my_location">Center on my GPS location</string>
+    <string name="cd_refresh">Refresh fleet sync</string>
+    <string name="cd_pin_bus">Track this bus</string>
+    <string name="cd_unpin_bus">Stop tracking this bus</string>
+    <string name="cd_close">Close</string>
+</resources>

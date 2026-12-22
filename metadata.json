@@ -1,0 +1,6 @@
+{
+  "name": "CampusBus",
+  "description": "Real-time GPS college bus tracking with interactive world map, stop-by-stop status, delay prediction, traffic alerts, and fleet arrival counts for campus members.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
